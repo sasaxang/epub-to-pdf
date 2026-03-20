@@ -1,0 +1,600 @@
+:root {
+  font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
+  color-scheme: light;
+  color: #213547;
+  background-color: #ffffff;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  display: flex;
+  min-width: 320px;
+  min-height: 100vh;
+}
+
+.app-container {
+  display: flex;
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
+}
+
+/* Table of Contents Panel */
+.toc-panel {
+  width: 260px;
+  min-width: 260px;
+  height: 100vh;
+  background: #f7f7f7;
+  border-right: 1px solid #ddd;
+  display: flex;
+  flex-direction: column;
+  color: #333;
+}
+
+.toc-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 12px;
+  border-bottom: 1px solid #ddd;
+  background: #eee;
+  font-size: 0.9em;
+}
+
+.toc-list {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.toc-item:hover {
+  background: #e0e8f0;
+}
+
+/* Bottom Navigation Bar */
+.nav-bar {
+  height: 38px;
+  border-top: 1px solid #ccc;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px;
+  background: #f0f0f0;
+  color: #333;
+  flex-shrink: 0;
+}
+
+.nav-btn {
+  padding: 4px 10px;
+  font-size: 0.85em;
+  cursor: pointer;
+  border: 1px solid #ccc;
+  background: #fff;
+  border-radius: 3px;
+}
+
+.nav-btn:hover {
+  background: #e8e8e8;
+}
+
+/* Reader area */
+.reader-container {
+  flex: 1;
+  height: 100%;
+  position: relative;
+  background: white;
+  color: black;
+}
+
+/* Recent books on welcome screen */
+.recent-book-item:hover {
+  background: #e8eef4;
+}
+
+/* Settings Panel */
+.settings-panel {
+  width: 280px;
+  min-width: 280px;
+  height: 100vh;
+  background: #f7f7f7;
+  border-left: 1px solid #ddd;
+  display: flex;
+  flex-direction: column;
+  color: #333;
+  overflow-y: auto;
+}
+
+.settings-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 14px;
+  border-bottom: 1px solid #ddd;
+  background: #eee;
+}
+
+.settings-close-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 18px;
+  color: #666;
+  padding: 2px 6px;
+}
+
+.settings-close-btn:hover {
+  color: #333;
+}
+
+.settings-body {
+  padding: 8px 14px;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.settings-section {
+  margin-bottom: 20px;
+}
+
+.settings-label {
+  font-size: 0.85em;
+  font-weight: 600;
+  color: #555;
+  margin-bottom: 8px;
+}
+
+.settings-btn-sm {
+  width: 28px;
+  height: 28px;
+  border: 1px solid #ccc;
+  background: #fff;
+  border-radius: 3px;
+  cursor: pointer;
+  font-size: 1em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.settings-btn-sm:hover {
+  background: #e8e8e8;
+}
+
+.settings-option-card {
+  flex: 1;
+  min-width: 52px;
+  text-align: center;
+  cursor: pointer;
+  border: 2px solid transparent;
+  border-radius: 6px;
+  padding: 6px 4px;
+  transition: border-color 0.15s;
+}
+
+.settings-option-card:hover {
+  border-color: #bbb;
+}
+
+.settings-option-card.selected {
+  border-color: #5570cc;
+}
+
+.settings-card-preview {
+  width: 44px;
+  height: 38px;
+  margin: 0 auto 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  background: #fff;
+  font-size: 1.1em;
+  font-weight: bold;
+}
+
+.settings-card-label {
+  font-size: 0.72em;
+  color: #666;
+}
+
+.settings-option-card.selected .settings-card-label {
+  color: #5570cc;
+  font-weight: 600;
+}
+
+.settings-color-swatch {
+  width: 40px;
+  height: 36px;
+  margin: 0 auto 4px;
+  border-radius: 4px;
+}
+
+/* Pomodoro Timer Animations */
+@keyframes pomo-slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pomo-pulse {
+
+  0%,
+  100% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(1.08);
+  }
+}
+
+/* ─── Annotations Panel ─── */
+.annotations-panel {
+  width: 280px;
+  min-width: 280px;
+  height: 100vh;
+  background: #f9f9fb;
+  border-left: 1px solid #ddd;
+  display: flex;
+  flex-direction: column;
+  color: #333;
+  animation: ann-slideIn 0.2s ease;
+}
+
+@keyframes ann-slideIn {
+  from {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* Tabs */
+.ann-tabs {
+  display: flex;
+  border-bottom: 1px solid #ddd;
+  background: #f0f0f2;
+}
+
+.ann-tab {
+  flex: 1;
+  padding: 7px 4px;
+  font-size: 0.72em;
+  font-weight: 500;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: #888;
+  border-bottom: 2px solid transparent;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+
+.ann-tab:hover {
+  color: #555;
+  background: #e8e8ec;
+}
+
+.ann-tab.active {
+  color: #5570cc;
+  border-bottom-color: #5570cc;
+  font-weight: 700;
+}
+
+.ann-tab-count {
+  background: #e0e4f0;
+  color: #5570cc;
+  font-size: 0.85em;
+  padding: 0 5px;
+  border-radius: 8px;
+  font-weight: 700;
+  min-width: 16px;
+  text-align: center;
+}
+
+.ann-tab.active .ann-tab-count {
+  background: #5570cc;
+  color: #fff;
+}
+
+/* Content area */
+.ann-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 6px;
+}
+
+/* Empty states */
+.ann-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 16px;
+  color: #bbb;
+  text-align: center;
+  font-size: 0.85em;
+}
+
+.ann-empty p {
+  margin: 4px 0;
+}
+
+/* Annotation cards */
+.ann-card {
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+  position: relative;
+  overflow: hidden;
+}
+
+.ann-card:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.ann-card-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 5px;
+}
+
+.ann-color-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.ann-card-date {
+  font-size: 0.7em;
+  color: #aaa;
+  flex: 1;
+}
+
+.ann-card-del {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #ccc;
+  font-size: 14px;
+  padding: 0 2px;
+  line-height: 1;
+  transition: color 0.15s;
+}
+
+.ann-card-del:hover {
+  color: #e85d4a;
+}
+
+.ann-card-text {
+  font-size: 0.78em;
+  color: #555;
+  padding-left: 8px;
+  margin: 4px 0;
+  font-style: italic;
+  line-height: 1.4;
+}
+
+.ann-card-note {
+  font-size: 0.78em;
+  color: #444;
+  background: #f5f3ee;
+  padding: 5px 8px;
+  border-radius: 4px;
+  margin: 4px 0;
+}
+
+.ann-note-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #aaa;
+  font-size: 0.7em;
+  padding: 2px 0;
+  transition: color 0.15s;
+}
+
+.ann-note-btn:hover {
+  color: #5570cc;
+}
+
+/* Note inline editor */
+.ann-note-editor {
+  margin-top: 6px;
+}
+
+.ann-note-editor textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 0.8em;
+  font-family: inherit;
+  resize: vertical;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.ann-note-editor textarea:focus {
+  border-color: #5570cc;
+}
+
+.ann-editor-btn {
+  padding: 3px 10px;
+  font-size: 0.72em;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  background: #f5f5f5;
+  cursor: pointer;
+  color: #666;
+}
+
+.ann-editor-btn.save {
+  background: #5570cc;
+  color: #fff;
+  border-color: #5570cc;
+}
+
+.ann-editor-btn:hover {
+  opacity: 0.85;
+}
+
+/* ─── Floating Highlight Toolbar ─── */
+.hl-toolbar {
+  position: fixed;
+  z-index: 9999;
+  animation: pomo-slideUp 0.15s ease;
+}
+
+.hl-toolbar-colors {
+  display: flex;
+  gap: 4px;
+  background: #2a2a2a;
+  padding: 5px 8px;
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+}
+
+.hl-toolbar-colors::after {
+  content: '';
+  position: absolute;
+  bottom: -5px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-top: 6px solid #2a2a2a;
+}
+
+.hl-color-btn {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: transform 0.15s, border-color 0.15s;
+}
+
+.hl-color-btn:hover {
+  transform: scale(1.2);
+  border-color: rgba(255, 255, 255, 0.6);
+}
+
+/* Toolbar separator + action buttons */
+.hl-toolbar-sep {
+  width: 1px;
+  height: 18px;
+  background: #555;
+  margin: 0 2px;
+}
+
+.hl-action-btn {
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  cursor: pointer;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s;
+}
+
+.hl-action-btn:hover {
+  background: #555;
+}
+
+/* Inline note input in toolbar */
+.hl-note-input {
+  margin-top: 6px;
+  background: #2a2a2a;
+  padding: 6px 8px;
+  border-radius: 8px;
+}
+
+.hl-note-input textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #555;
+  border-radius: 5px;
+  padding: 5px 7px;
+  font-size: 0.82em;
+  font-family: inherit;
+  resize: none;
+  outline: none;
+  background: #333;
+  color: #eee;
+}
+
+.hl-note-input textarea:focus {
+  border-color: #7a8ec9;
+}
+
+.hl-note-cancel,
+.hl-note-save {
+  padding: 3px 10px;
+  font-size: 0.72em;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.hl-note-cancel {
+  background: #444;
+  color: #ccc;
+}
+
+.hl-note-save {
+  background: #5570cc;
+  color: #fff;
+}
+
+.hl-note-cancel:hover,
+.hl-note-save:hover {
+  opacity: 0.85;
+}
+
+/* Bookmark note popup */
+.bm-note-popup {
+  position: absolute;
+  bottom: 40px;
+  left: 0;
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 10px;
+  padding: 10px 12px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+  width: 220px;
+  z-index: 999;
+  animation: pomo-slideUp 0.15s ease;
+}

@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Exporting PDF...</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 20px 40px;
+            font-family: "Times New Roman", Times, serif;
+            font-size: 12pt;
+            line-height: 1.6;
+            color: black;
+            background: white;
+        }
+
+        #content {
+            max-width: 700px;
+            margin: 0 auto;
+        }
+
+        #status {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            background: #ffe066;
+            padding: 8px 16px;
+            font-family: Arial, sans-serif;
+            font-size: 14px;
+            z-index: 9999;
+        }
+
+        #status.error {
+            background: #ff6666;
+            color: white;
+        }
+
+        #status.warn {
+            background: #ff9900;
+        }
+
+        img {
+            max-width: 100%;
+            height: auto;
+            display: block;
+            margin: 1em auto;
+        }
+
+        h1,
+        h2,
+        h3 {
+            page-break-after: avoid;
+        }
+
+        p {
+            orphans: 3;
+            widows: 3;
+        }
+
+        .chapter-break {
+            page-break-before: always;
+            padding-top: 1em;
+        }
+
+        .chapter-break:first-child {
+            page-break-before: avoid;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="status">Initializing...</div>
+    <div id="content"></div>
+
+    <script>
+        window.onerror = function (msg, url, line) {
+            var s = document.getElementById('status');
+            s.textContent = 'ERROR: ' + msg + ' (line ' + line + ')';
+            s.className = 'error';
+            return true;
+        };
+    </script>
+
+    <script src="jszip.min.js"></script>
+
+    <script>
+        var statusEl = document.getElementById('status');
+        var contentEl = document.getElementById('content');
+
+        if (typeof JSZip === 'undefined') {
+            statusEl.textContent = 'ERROR: JSZip failed to load!';
+            statusEl.className = 'error';
+        } else {
+            startExport();
+        }
+
+        function updateStatus(percent, msg) {
+            var text = msg + ' ' + percent + '%';
+            statusEl.textContent = text;
+            document.title = 'PDF Export - ' + text;
+            try { if (window.printAPI) window.printAPI.sendProgress(percent, msg); } catch (e) { }
+        }
+
+        // Parse the epub's container.xml to find the OPF file path
+        function findOpfPath(zip) {
+            var containerFile = zip.file('META-INF/container.xml');
+            if (!containerFile) return null;
+            return containerFile.async('text').then(function (containerXml) {
+                var parser = new DOMParser();
+                var doc = parser.parseFromString(containerXml, 'application/xml');
+                var rootfile = doc.querySelector('rootfile');
+                if (!rootfile) return null;
+                return rootfile.getAttribute('full-path');
+            });
+        }
+
+        // Parse the OPF to get the ordered list of content files (spine)
+        function parseOpf(zip, opfPath) {
+            var opfDir = opfPath.replace(/[^/]*$/, '');
+            return zip.file(opfPath).async('text').then(function (opfXml) {
+                var parser = new DOMParser();
+                var doc = parser.parseFromString(opfXml, 'application/xml');
+
+                // Build manifest map: id -> href
+                var manifest = {};
+                var items = doc.querySelectorAll('manifest item');
+                for (var i = 0; i < items.length; i++) {
+                    var id = items[i].getAttribute('id');
+                    var href = items[i].getAttribute('href');
+                    var mediaType = items[i].getAttribute('media-type') || '';
+                    manifest[id] = { href: opfDir + href, mediaType: mediaType };
+                }
+
+                // Get spine order
+                var spineItems = doc.querySelectorAll('spine itemref');
+                var spine = [];
+                for (var j = 0; j < spineItems.length; j++) {
+                    var idref = spineItems[j].getAttribute('idref');
+                    if (manifest[idref]) {
+                        spine.push(manifest[idref]);
+                    }
+                }
+
+                return { spine: spine, manifest: manifest, opfDir: opfDir };
+            });
+        }
+
+        // Resolve relative paths in HTML content
+        function resolveImages(container, zip, basePath) {
+            var images = container.querySelectorAll('img');
+            var promises = [];
+            for (var i = 0; i < images.length; i++) {
+                (function (img) {
+                    var src = img.getAttribute('src');
+                    if (!src || src.indexOf('data:') === 0 || src.indexOf('http') === 0) return;
+
+                    // Resolve relative path
+                    var fullPath = basePath + src;
+                    // Normalize path (handle ../)
+                    var parts = fullPath.split('/');
+                    var resolved = [];
+                    for (var p = 0; p < parts.length; p++) {
+                        if (parts[p] === '..') { resolved.pop(); }
+                        else if (parts[p] !== '.') { resolved.push(parts[p]); }
+                    }
+                    fullPath = resolved.join('/');
+
+                    var zipFile = zip.file(fullPath);
+                    if (zipFile) {
+                        promises.push(
+                            zipFile.async('base64').then(function (b64) {
+                                // Guess MIME type
+                                var ext = fullPath.split('.').pop().toLowerCase();
+                                var mime = 'image/png';
+                                if (ext === 'jpg' || ext === 'jpeg') mime = 'image/jpeg';
+                                else if (ext === 'gif') mime = 'image/gif';
+                                else if (ext === 'svg') mime = 'image/svg+xml';
+                                else if (ext === 'webp') mime = 'image/webp';
+                                img.src = 'data:' + mime + ';base64,' + b64;
+                            }).catch(function () { })
+                        );
+                    }
+                })(images[i]);
+            }
+            return Promise.all(promises);
+        }
+
+        async function startExport() {
+            try {
+                updateStatus(0, 'Requesting book data...');
+                var bookData = await window.printAPI.getBookData();
+
+                if (!bookData || !bookData.base64) {
+                    statusEl.textContent = 'ERROR: No book data received.';
+                    statusEl.className = 'error';
+                    return;
+                }
+
+                updateStatus(2, 'Decompressing epub...');
+
+                // Decode base64
+                var binaryString = atob(bookData.base64);
+                var bytes = new Uint8Array(binaryString.length);
+                for (var i = 0; i < binaryString.length; i++) {
+                    bytes[i] = binaryString.charCodeAt(i);
+                }
+
+                // Open as zip
+                var zip = await JSZip.loadAsync(bytes.buffer);
+
+                updateStatus(5, 'Reading epub structure...');
+
+                // Find OPF
+                var opfPath = await findOpfPath(zip);
+                if (!opfPath) {
+                    statusEl.textContent = 'ERROR: Could not find epub content file.';
+                    statusEl.className = 'error';
+                    return;
+                }
+
+                // Parse OPF to get spine
+                var epubData = await parseOpf(zip, opfPath);
+                var spine = epubData.spine;
+                var total = spine.length;
+
+                updateStatus(8, 'Found ' + total + ' sections. Rendering...');
+
+                var renderedCount = 0;
+
+                for (var i = 0; i < total; i++) {
+                    var item = spine[i];
+                    var percent = Math.round(8 + (i / total) * 82);
+                    updateStatus(percent, 'Rendering ' + (i + 1) + '/' + total + '...');
+
+                    try {
+                        var htmlContent = await zip.file(item.href).async('text');
+
+                        // Parse the HTML
+                        var parser = new DOMParser();
+                        var doc = parser.parseFromString(htmlContent, 'application/xhtml+xml');
+
+                        // If XHTML parse fails, try HTML
+                        if (doc.querySelector('parsererror')) {
+                            doc = parser.parseFromString(htmlContent, 'text/html');
+                        }
+
+                        var chapterDiv = document.createElement('div');
+                        if (i > 0) chapterDiv.className = 'chapter-break';
+
+                        // Copy body content
+                        if (doc.body) {
+                            var nodes = doc.body.childNodes;
+                            for (var n = 0; n < nodes.length; n++) {
+                                chapterDiv.appendChild(document.importNode(nodes[n], true));
+                            }
+                        }
+
+                        // Resolve image paths
+                        var basePath = item.href.replace(/[^/]*$/, '');
+                        await resolveImages(chapterDiv, zip, basePath);
+
+                        if (chapterDiv.textContent.trim().length > 0 || chapterDiv.querySelector('img')) {
+                            renderedCount++;
+                        }
+
+                        contentEl.appendChild(chapterDiv);
+                    } catch (chErr) {
+                        console.error('Section ' + (i + 1) + ' (' + item.href + ') error:', chErr);
+                    }
+                }
+
+                updateStatus(92, renderedCount + ' sections rendered. Finalizing...');
+
+                // Wait for all data-URI images to decode
+                await new Promise(function (r) { setTimeout(r, 1000); });
+
+                updateStatus(95, 'Preparing for print...');
+
+                // Force layout
+                void contentEl.offsetHeight;
+
+                // Wait for paint
+                await new Promise(function (resolve) {
+                    requestAnimationFrame(function () {
+                        requestAnimationFrame(function () {
+                            setTimeout(resolve, 2000);
+                        });
+                    });
+                });
+
+                updateStatus(100, 'Generating PDF...');
+                statusEl.style.display = 'none';
+
+                // Signal ready
+                setTimeout(function () {
+                    try { window.printAPI.sendReady(); } catch (e) { }
+                }, 500);
+
+            } catch (err) {
+                console.error('Export failed:', err);
+                statusEl.textContent = 'ERROR: ' + (err.message || err);
+                statusEl.className = 'error';
+            }
+        }
+    </script>
+</body>
+
+</html>

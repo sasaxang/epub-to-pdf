@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Printing...</title>
+    <script src="epub.min.js"></script>
+    <style>
+        body {
+            margin: 0;
+            padding: 40px;
+            font-family: "Times New Roman", Times, serif;
+            line-height: 1.5;
+            color: black;
+            background: white;
+        }
+
+        #content {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        img {
+            max-width: 100%;
+            height: auto;
+            display: block;
+            margin: 1em auto;
+        }
+
+        h1,
+        h2,
+        h3 {
+            page-break-after: avoid;
+        }
+
+        p {
+            text-align: justify;
+        }
+
+        .chapter-break {
+            page-break-before: always;
+        }
+
+        /* Hide UI elements if any get copied */
+        .ui-element {
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="status" style="position: fixed; top: 0; left: 0; background: yellow; padding: 5px;">Generating PDF...
+        Please wait.</div>
+    <div id="content"></div>
+
+    <script>
+        // Access Electron APIs ensuring context isolation compat if needed, 
+        // but here we likely have nodeIntegration: true for this hidden window specifically or simplified preload
+        // For simplicity in this hidden window, let's assume we can use require if we configure it so, 
+        // OR we use the exposed API if we share the preload.
+        // Let's rely on standard window events and a specific preload for this? 
+        // actually main.cjs can execute JavaScript in this window to signal specific things.
+
+        // However, we need to signal BACK to main when done.
+        // Let's assume 'electronAPI' is available if we use the same preload, 
+        // BUT the current preload exposes 'printToPDF' which calls main.
+        // We need a 'renderingDone' signal.
+
+        // Let's simply use console.log to signal? No, unreliable.
+        // We will expose a specific function in a NEW preload or just use the existing one slightly modified?
+        // Let's try to use the `window.opener` or `ipcRenderer` directly if nodeIntegration is enabled for this window.
+
+        const { ipcRenderer } = require('electron');
+
+        // Parse params
+        const params = new URLSearchParams(window.location.search);
+        const bookUrl = params.get('url');
+
+        async function render() {
+            if (!bookUrl) return;
+            const contentEl = document.getElementById('content');
+            const book = ePub(bookUrl);
+
+            await book.ready;
+
+            // Loop through spine
+            const spine = book.spine;
+            for (let i = 0; i < spine.spineItems.length; i++) {
+                const item = spine.spineItems[i];
+                console.log(`Rendering chapter ${i + 1}/${spine.spineItems.length}`);
+
+                try {
+                    // Load the document/content of the chapter
+                    // 'load' returns the document.
+                    const doc = await item.load(book.load.bind(book));
+
+                    // We need to fix image URLs. epub.js internal 'load' usually resolves them against the archive 
+                    // IF we use the proper method. 
+                    // The 'doc' returned by load() has basics. 
+                    // Images might have 'blob:...' URLs or relative.
+                    // If relative, they break in our 'print.html'.
+
+                    // We can replace URLs using book.archive.url(item.url)
+
+                    // Easier approach: renderTo a hidden div and extract HTML? 
+                    // No, 'renderTo' creates an iframe. We want raw HTML to avoid iframe pagination issues in PDF.
+
+                    // Let's sanitize and append body
+                    const chapterContent = document.createElement('div');
+                    chapterContent.className = 'chapter-break';
+                    chapterContent.innerHTML = doc.body.innerHTML; // format might need adjustment
+
+                    // Fix images
+                    const images = chapterContent.querySelectorAll('img');
+                    for (let img of images) {
+                        const src = img.getAttribute('src');
+                        if (src) {
+                            // Resolve path relative to the current chapter item
+                            // ensure we get a valid URL usable by Electron (file:// or blob:)
+                            const absoluteUrl = book.path.resolve(src, item.url);
+                            // To get the actual file content/url from the zip/archive:
+                            const url = await book.archive.createUrl(absoluteUrl);
+                            img.src = url;
+                        }
+                    }
+
+                    // Fix links (stylesheets?) - usually we just want text and basic formatting.
+                    // Inline styles might be needed.
+
+                    contentEl.appendChild(chapterContent);
+                } catch (e) {
+                    console.error("Failed chapter", e);
+                }
+            }
+
+            document.getElementById('status').style.display = 'none';
+
+            // Wait for images to render
+            setTimeout(() => {
+                ipcRenderer.send('ready-to-print');
+            }, 2000);
+        }
+
+        render();
+    </script>
+</body>
+
+</html>
